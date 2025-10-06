@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mapa COVID-19 México - Polígonos GeoJSON</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f8f9fc;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            margin-bottom: 1.5rem;
+        }
+        .card-header {
+            padding: 0.75rem 1.25rem;
+            background-color: #f8f9fc;
+            border-bottom: 1px solid #e3e6f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-header h6 {
+            color: #4e73df;
+            font-weight: 700;
+            font-size: 1rem;
+            margin: 0;
+        }
+        .card-header .histTitle {
+            color: #333;
+            font-weight: 400;
+        }
+        .card-body {
+            padding: 1.25rem;
+            position: relative;
+        }
+        #map {
+            width: 100%;
+            height: 60vh;
+            border-radius: 4px;
+            position: relative;
+        }
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+        .dropdown-toggle {
+            background: none;
+            border: none;
+            cursor: pointer;
+            color: #858796;
+            font-size: 1.5rem;
+            padding: 5px;
+        }
+        .dropdown-toggle:hover {
+            color: #4e73df;
+        }
+        .dropdown-menu {
+            display: none;
+            position: absolute;
+            right: 0;
+            background: white;
+            min-width: 200px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            border-radius: 0.35rem;
+            z-index: 1000;
+            margin-top: 0.5rem;
+        }
+        .dropdown-menu.show {
+            display: block;
+        }
+        .dropdown-header {
+            padding: 0.5rem 1rem;
+            color: #858796;
+            font-weight: 700;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+        }
+        .dropdown-item {
+            padding: 0.5rem 1rem;
+            display: block;
+            cursor: pointer;
+            color: #3a3b45;
+            text-decoration: none;
+            font-size: 0.85rem;
+        }
+        .dropdown-item:hover {
+            background: #f8f9fc;
+            color: #4e73df;
+        }
+        .dropdown-item i {
+            margin-right: 0.5rem;
+            color: #858796;
+        }
+        .dropdown-divider {
+            height: 0;
+            margin: 0.5rem 0;
+            overflow: hidden;
+            border-top: 1px solid #e3e6f0;
+        }
+        .control-buttons {
+            position: absolute;
+            bottom: 40px;
+            left: 50px;
+            z-index: 900;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.5rem 1rem;
+            background: #4e73df;
+            color: white;
+            border: none;
+            border-radius: 0.35rem;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            box-shadow: 0 0.125rem 0.25rem 0 rgba(58, 59, 69, 0.2);
+        }
+        .btn:hover {
+            background: #2e59d9;
+        }
+        .btn .icon {
+            margin-right: 0.5rem;
+        }
+        .legend {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            margin-top: 20px;
+        }
+        .legend h3 {
+            color: #4e73df;
+            font-size: 16px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .legend-color {
+            width: 30px;
+            height: 20px;
+            margin-right: 10px;
+            border-radius: 3px;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            display: none;
+        }
+        .loading.active {
+            display: block;
+        }
+        .loading-text {
+            color: #4e73df;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .leaflet-popup-content-wrapper {
+            border-radius: 8px;
+        }
+        .popup-content h4 {
+            color: #4e73df;
+            margin-bottom: 8px;
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .popup-content p {
+            margin: 5px 0;
+            font-size: 13px;
+            color: #333;
+        }
+        .info-box {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 0.15rem 1.75rem 0 rgba(58, 59, 69, 0.15);
+            margin-top: 20px;
+        }
+        .info-box h3 {
+            color: #4e73df;
+            font-size: 16px;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        .info-box p {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+        .info-box ul {
+            color: #666;
+            font-size: 14px;
+            line-height: 1.6;
+            margin-left: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="card-header">
+                <h6>
+                    <span style="color: #4e73df;">Mapa</span> 
+                    <span class="histTitle">de Casos Confirmados</span>
+                    <br>
+                    <span style="color:#999999;font-size:11px;">
+                        (Polígonos reales de estados y municipios de México)
+                    </span>
+                </h6>
+                <div class="dropdown">
+                    <button class="dropdown-toggle" onclick="toggleDropdown()">
+                        <i class="fas fa-eye"></i>
+                        <i class="fas fa-caret-down"></i>
+                    </button>
+                    <div class="dropdown-menu" id="viewMenu">
+                        <div class="dropdown-header">Vista de Mapa</div>
+                        <a class="dropdown-item" onclick="loadStates()">
+                            <i class="fas fa-map"></i> Estados
+                        </a>
+                        <a class="dropdown-item" onclick="loadMunicipalities()">
+                            <i class="fas fa-map-marked-alt"></i> Municipios
+                        </a>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="loading" id="loading">
+                    <div class="loading-text">
+                        <i class="fas fa-spinner fa-spin"></i> Cargando datos geográficos...
+                    </div>
+                </div>
+                <div id="map"></div>
+                <div class="control-buttons">
+                    <button class="btn" onclick="centerMap()">
+                        <span class="icon"><i class="fas fa-compress-arrows-alt"></i></span>
+                        <span>centrar mapa</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="legend">
+            <h3>Nivel de Incidencia por 100k habitantes</h3>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(209, 19, 20, 1);"></div>
+                <span>Muy Alto (≥ 15,000)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(209, 19, 20, 0.8);"></div>
+                <span>Alto (8,000 - 15,000)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(209, 19, 20, 0.6);"></div>
+                <span>Medio (5,000 - 8,000)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(209, 19, 20, 0.4);"></div>
+                <span>Moderado (3,000 - 5,000)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(209, 19, 20, 0.2);"></div>
+                <span>Bajo (1,500 - 3,000)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: rgba(209, 19, 20, 0.1);"></div>
+                <span>Muy Bajo (< 1,500)</span>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <h3>Fuentes de Datos Geográficos</h3>
+            <p>Este mapa utiliza datos GeoJSON públicos de fuentes oficiales:</p>
+            <ul>
+                <li><strong>Estados:</strong> GitHub - PhantomInsights/mexico-geojson (CONABIO 2023)</li>
+                <li><strong>Municipios:</strong> Disponibles en el mismo repositorio</li>
+                <li><strong>Tiles del mapa:</strong> CartoDB Light (OpenStreetMap)</li>
+            </ul>
+            <p style="margin-top: 10px;">
+                <strong>Nota:</strong> Los datos de incidencia COVID-19 son simulados para demostración. 
+                Para datos reales, consulta <a href="https://datos.covid-19.conacyt.mx/" target="_blank" style="color: #4e73df;">datos.covid-19.conacyt.mx</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/leaflet.js"></script>
+    <script>
+        // Inicializar mapa
+        const map = L.map('map').setView([23.6345, -102.5528], 5);
+        let currentLayer = null;
+
+        // Agregar tiles de CartoDB
+        L.tileLayer('https://cartodb-basemaps-{s}.global.ssl.fastly.net/light_all/{z}/{x}/{y}.png', {
+            attribution: '© <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="http://cartodb.com/attributions">CartoDB</a>',
+            maxZoom: 18,
+            subdomains: 'abcd'
+        }).addTo(map);
+
+        // Datos de incidencia por estado (simulados basados en datos reales de CONACYT)
+        const estadosData = {
+            'Aguascalientes': { incidencia: 6374.93, casos: 91457, poblacion: 1434635 },
+            'Baja California': { incidencia: 4955.28, casos: 180118, poblacion: 3634868 },
+            'Baja California Sur': { incidencia: 16272.49, casos: 130946, poblacion: 804708 },
+            'Campeche': { incidencia: 4452.35, casos: 44551, poblacion: 1000617 },
+            'Chiapas': { incidencia: 1045.36, casos: 59903, poblacion: 5730367 },
+            'Chihuahua': { incidencia: 4599.33, casos: 174843, poblacion: 3801487 },
+            'Coahuila': { incidencia: 5901.32, casos: 189947, poblacion: 3218720 },
+            'Colima': { incidencia: 9222.92, casos: 72414, poblacion: 785153 },
+            'Durango': { incidencia: 4398.14, casos: 82201, poblacion: 1868996 },
+            'Guanajuato': { incidencia: 5999.59, casos: 373665, poblacion: 6228175 },
+            'Guerrero': { incidencia: 3315.52, casos: 121250, poblacion: 3657048 },
+            'Hidalgo': { incidencia: 4228.37, casos: 130505, poblacion: 3086414 },
+            'Jalisco': { incidencia: 3559.19, casos: 299317, poblacion: 8409693 },
+            'México': { incidencia: 4364.86, casos: 760699, poblacion: 17427790 },
+            'Michoacán': { incidencia: 2453.50, casos: 118391, poblacion: 4825401 },
+            'Morelos': { incidencia: 4992.37, casos: 102047, poblacion: 2044058 },
+            'Nayarit': { incidencia: 6039.17, casos: 77819, poblacion: 1288571 },
+            'Nuevo León': { incidencia: 7672.71, casos: 430451, poblacion: 5610153 },
+            'Oaxaca': { incidencia: 3879.10, casos: 160734, poblacion: 4143593 },
+            'Puebla': { incidencia: 3425.49, casos: 226235, poblacion: 6604451 },
+            'Querétaro': { incidencia: 8328.12, casos: 189851, poblacion: 2279637 },
+            'Quintana Roo': { incidencia: 7183.02, casos: 123782, poblacion: 1723259 },
+            'San Luis Potosí': { incidencia: 8956.46, casos: 256705, poblacion: 2866142 },
+            'Sinaloa': { incidencia: 5871.65, casos: 185349, poblacion: 3156674 },
+            'Sonora': { incidencia: 6691.06, casos: 205733, poblacion: 3074745 },
+            'Tabasco': { incidencia: 8632.90, casos: 222063, poblacion: 2572287 },
+            'Tamaulipas': { incidencia: 5131.21, casos: 187320, poblacion: 3650602 },
+            'Tlaxcala': { incidencia: 4489.38, casos: 61954, poblacion: 1380011 },
+            'Veracruz': { incidencia: 2822.75, casos: 241059, poblacion: 8539862 },
+            'Yucatán': { incidencia: 6458.77, casos: 145910, poblacion: 2259098 },
+            'Zacatecas': { incidencia: 5048.71, casos: 84133, poblacion: 1666426 },
+            'Ciudad de México': { incidencia: 21089.68, casos: 1902003, poblacion: 9018645 }
+        };
+
+        // Función para obtener color según incidencia
+        function getColor(incidencia) {
+            if (incidencia >= 15000) return { color: '#d11314', opacity: 1.0 };
+            if (incidencia >= 8000) return { color: '#d11314', opacity: 0.8 };
+            if (incidencia >= 5000) return { color: '#d11314', opacity: 0.6 };
+            if (incidencia >= 3000) return { color: '#d11314', opacity: 0.4 };
+            if (incidencia >= 1500) return { color: '#d11314', opacity: 0.2 };
+            return { color: '#d11314', opacity: 0.1 };
+        }
+
+        // Función para normalizar nombres de estados
+        function normalizeStateName(name) {
+            const replacements = {
+                'Estado de Mexico': 'México',
+                'Mexico': 'México',
+                'Michoacan de Ocampo': 'Michoacán',
+                'Veracruz de Ignacio de la Llave': 'Veracruz',
+                'Coahuila de Zaragoza': 'Coahuila'
+            };
+            return replacements[name] || name;
+        }
+
+        // Función para estilizar polígonos
+        function style(feature) {
+            const stateName = normalizeStateName(feature.properties.NOMGEO || feature.properties.name || '');
+            const data = estadosData[stateName];
+            
+            if (data) {
+                const colorData = getColor(data.incidencia);
+                return {
+                    fillColor: colorData.color,
+                    fillOpacity: colorData.opacity,
+                    color: '#ffffff',
+                    weight: 1,
+                    opacity: 0.5
+                };
+            }
+            
+            return {
+                fillColor: '#cccccc',
+                fillOpacity: 0.3,
+                color: '#ffffff',
+                weight: 1,
+                opacity: 0.5
+            };
+        }
+
+        // Función para resaltar al pasar el mouse
+        function highlightFeature(e) {
+            const layer = e.target;
+            layer.setStyle({
+                weight: 3,
+                color: '#666',
+                fillOpacity: 0.7
+            });
+            layer.bringToFront();
+        }
+
+        function resetHighlight(e) {
+            currentLayer.resetStyle(e.target);
+        }
+
+        // Función para manejar click
+        function onEachFeature(feature, layer) {
+            const stateName = normalizeStateName(feature.properties.NOMGEO || feature.properties.name || 'Desconocido');
+            const data = estadosData[stateName];
+            
+            layer.on({
+                mouseover: highlightFeature,
+                mouseout: resetHighlight
+            });
+
+            if (data) {
+                layer.bindPopup(`
+                    <div class="popup-content">
+                        <h4>${stateName}</h4>
+                        <p><strong>Casos confirmados:</strong> ${data.casos.toLocaleString()}</p>
+                        <p><strong>Población:</strong> ${data.poblacion.toLocaleString()}</p>
+                        <p><strong>Tasa por 100k hab:</strong> ${data.incidencia.toFixed(2)}</p>
+                    </div>
+                `);
+            } else {
+                layer.bindPopup(`
+                    <div class="popup-content">
+                        <h4>${stateName}</h4>
+                        <p>Sin datos disponibles</p>
+                    </div>
+                `);
+            }
+        }
+
+        // Cargar datos de estados
+        async function loadStates() {
+            showLoading();
+            
+            if (currentLayer) {
+                map.removeLayer(currentLayer);
+            }
+
+            try {
+                // URL del GeoJSON de estados de México (GitHub público)
+                const url = 'https://raw.githubusercontent.com/PhantomInsights/mexico-geojson/main/2023/estados.json';
+                
+                const response = await fetch(url);
+                const geojsonData = await response.json();
+                
+                currentLayer = L.geoJSON(geojsonData, {
+                    style: style,
+                    onEachFeature: onEachFeature
+                }).addTo(map);
+                
+                hideLoading();
+                map.fitBounds(currentLayer.getBounds());
+            } catch (error) {
+                console.error('Error cargando datos:', error);
+                hideLoading();
+                alert('Error al cargar los datos geográficos. Por favor, intenta de nuevo.');
+            }
+        }
+
+        // Cargar municipios (simplificado para demostración)
+        async function loadMunicipalities() {
+            showLoading();
+            alert('La carga de municipios requiere archivos GeoJSON más grandes. Para este demo, se mostrará un estado como ejemplo.');
+            
+            if (currentLayer) {
+                map.removeLayer(currentLayer);
+            }
+
+            try {
+                // Ejemplo: Cargar municipios de un estado específico
+                const url = 'https://raw.githubusercontent.com/PhantomInsights/mexico-geojson/main/2023/municipios/09.json';
+                
+                const response = await fetch(url);
+                const geojsonData = await response.json();
+                
+                currentLayer = L.geoJSON(geojsonData, {
+                    style: function() {
+                        return {
+                            fillColor: '#d11314',
+                            fillOpacity: 0.4,
+                            color: '#ffffff',
+                            weight: 1,
+                            opacity: 0.5
+                        };
+                    },
+                    onEachFeature: function(feature, layer) {
+                        const name = feature.properties.NOMGEO || feature.properties.name || 'Desconocido';
+                        layer.bindPopup(`<div class="popup-content"><h4>${name}</h4></div>`);
+                        
+                        layer.on({
+                            mouseover: highlightFeature,
+                            mouseout: resetHighlight
+                        });
+                    }
+                }).addTo(map);
+                
+                hideLoading();
+                map.fitBounds(currentLayer.getBounds());
+            } catch (error) {
+                console.error('Error cargando municipios:', error);
+                hideLoading();
+                alert('Error al cargar los datos de municipios.');
+            }
+        }
+
+        // Funciones de utilidad
+        function toggleDropdown() {
+            document.getElementById('viewMenu').classList.toggle('show');
+        }
+
+        function centerMap() {
+            if (currentLayer) {
+                map.fitBounds(currentLayer.getBounds());
+            } else {
+                map.setView([23.6345, -102.5528], 5);
+            }
+        }
+
+        function showLoading() {
+            document.getElementById('loading').classList.add('active');
+        }
+
+        function hideLoading() {
+            document.getElementById('loading').classList.remove('active');
+        }
+
+        // Cerrar dropdown al hacer click fuera
+        window.onclick = function(event) {
+            if (!event.target.matches('.dropdown-toggle') && !event.target.matches('.dropdown-toggle *')) {
+                const dropdown = document.getElementById('viewMenu');
+                if (dropdown.classList.contains('show')) {
+                    dropdown.classList.remove('show');
+                }
+            }
+        }
+
+        // Cargar estados al inicio
+        loadStates();
+    </script>
+</body>
+</html>
